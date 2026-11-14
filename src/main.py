@@ -289,7 +289,7 @@ async def main():
                        f"proxyMode {ctx.mode}, proxy {'on' if proxy_cfg else 'off'}, concurrency {ctx.conc}, cpus {_cpus()}")
         if ctx.lowmem:
             Actor.log.warning(f"Run memory {mem_mb()} MB is below {MIN_WHISPER_MB} MB: Whisper transcripts are skipped "
-                              "(transcriptStatus = skipped_memory, not charged). Facebook captions still work. Use 4096 MB for Whisper.")
+                              "(transcriptStatus = skipped_memory, not charged). Facebook captions still work. Set run memory to 4096 MB for Whisper.")
         elif ctx.tmode in ("auto", "whisper") and mem_mb() and mem_mb() < 4096:
             Actor.log.info("Tip: 4096 MB (1 full vCPU) is the fastest setting for Whisper transcripts.")
         rsem = asyncio.Semaphore(ctx.conc)
@@ -316,6 +316,9 @@ async def main():
         other = {k: v for k, v in st["statuses"].items() if k != "ok"}
         if other: msg += " · other rows " + ", ".join(f"{k} {v}" for k, v in other.items())
         if ctx.stopped: msg += " · Stopped early: max charge per run reached."
+        if st["transcriptStatus"].get("skipped_memory"):
+            msg += (f" · {st['transcriptStatus']['skipped_memory']} reels had no Facebook captions: Whisper needs 4096 MB run memory "
+                    f"(this run: {mem_mb()} MB), so it was skipped and not charged")
         if ctx.budget_hit: msg += " · Run time budget reached: listing/Whisper stopped early (skipped_time_limit rows are not charged for Whisper)."
         st["timeBudgetReached"] = ctx.budget_hit
         if st["reels"]: msg += " · Did this help? A rating helps others find it."
