@@ -312,7 +312,9 @@ async def main():
         st["wireMB"] = round(st["wireMB"], 1); st["runSecs"] = round(time.time() - ctx.t0, 1)
         st["stoppedAtMaxCharge"] = ctx.stopped; st["invalidInputs"] = len(bad); st["cpus"] = _cpus()
         await Actor.set_value("OUTPUT", st)
-        msg = f"Done: {st['reels']} reels · transcripts " + ", ".join(f"{k} {v}" for k, v in st["transcriptStatus"].items())
+        msg = f"Done: {st['reels']} reels"
+        if st["transcriptStatus"]:
+            msg += " · transcripts " + ", ".join(f"{k} {v}" for k, v in st["transcriptStatus"].items())
         other = {k: v for k, v in st["statuses"].items() if k != "ok"}
         if other: msg += " · other rows " + ", ".join(f"{k} {v}" for k, v in other.items())
         if ctx.stopped: msg += " · Stopped early: max charge per run reached."
