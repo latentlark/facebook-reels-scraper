@@ -1,0 +1,1 @@
+{"startUrls": ["bbcnews", "garyvee", "cnn", "khanacademy", "gordonramsay", "NASA"], "maxReelsPerPage": 30, "transcriptMode": "whisper", "maxWhisperTranscripts": 150, "includeSegments": true}

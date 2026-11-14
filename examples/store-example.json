@@ -1,0 +1,7 @@
+{
+  "startUrls": [
+    "https://www.facebook.com/bbcnews/reels/"
+  ],
+  "maxReelsPerPage": 3,
+  "transcriptMode": "auto"
+}

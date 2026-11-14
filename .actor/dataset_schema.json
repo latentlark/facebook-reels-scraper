@@ -1,0 +1,37 @@
+{
+  "actorSpecification": 1,
+  "fields": {},
+  "views": {
+    "overview": {
+      "title": "Reels",
+      "transformation": {
+        "fields": ["url", "owner.name", "caption", "createdAt", "durationSecs", "playCount", "reactionCount", "commentCount", "shareCount", "transcriptStatus", "transcriptSource", "transcriptLanguage", "transcript", "status"],
+        "flatten": ["owner"]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "url": {"label": "Reel", "format": "link"},
+          "owner.name": {"label": "Owner"},
+          "caption": {"label": "Caption"},
+          "createdAt": {"label": "Posted", "format": "date"},
+          "durationSecs": {"label": "Secs", "format": "number"},
+          "playCount": {"label": "Plays", "format": "number"},
+          "reactionCount": {"label": "Reactions", "format": "number"},
+          "commentCount": {"label": "Comments", "format": "number"},
+          "shareCount": {"label": "Shares", "format": "number"},
+          "transcriptStatus": {"label": "Transcript status"},
+          "transcriptSource": {"label": "Source"},
+          "transcriptLanguage": {"label": "Lang"},
+          "transcript": {"label": "Transcript"},
+          "status": {"label": "Row status"}
+        }
+      }
+    },
+    "transcripts": {
+      "title": "Transcripts only",
+      "transformation": {"fields": ["url", "transcriptLanguage", "transcriptSource", "transcript"]},
+      "display": {"component": "table", "properties": {"url": {"label": "Reel", "format": "link"}, "transcriptLanguage": {"label": "Lang"}, "transcriptSource": {"label": "Source"}, "transcript": {"label": "Transcript"}}}
+    }
+  }
+}

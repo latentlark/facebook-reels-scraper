@@ -1,0 +1,144 @@
+{
+  "title": "Facebook Reels Scraper + Transcripts input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "startUrls": {
+      "title": "Reel URLs, page URLs or page handles",
+      "type": "array",
+      "description": "Mix freely: reel links (facebook.com/reel/123…, /watch?v=…, /<page>/videos/…, fb.watch and /share/r/ short links), page URLs (facebook.com/cnn or facebook.com/cnn/reels) or bare handles (cnn, @bbcnews). Pages are expanded into their latest public reels. Each reel row costs $0.0025.",
+      "editor": "stringList",
+      "prefill": [
+        "https://www.facebook.com/bbcnews/reels/"
+      ]
+    },
+    "maxReelsPerPage": {
+      "title": "Max reels per page",
+      "type": "integer",
+      "description": "For page URLs/handles: how many of the newest reels to return per page.",
+      "default": 20,
+      "minimum": 1,
+      "maximum": 2000,
+      "prefill": 3
+    },
+    "transcriptMode": {
+      "title": "Transcripts",
+      "type": "string",
+      "description": "auto = Facebook's own captions when the reel has them (included in the reel price), otherwise Whisper speech-to-text (+$0.004 per transcript with speech). native = Facebook captions only, no Whisper charge. whisper = always Whisper. none = metadata only. Whisper needs at least 2048 MB run memory; 4096 MB is fastest.",
+      "enum": [
+        "auto",
+        "native",
+        "whisper",
+        "none"
+      ],
+      "enumTitles": [
+        "Auto: Facebook captions, then Whisper",
+        "Facebook captions only",
+        "Always Whisper",
+        "No transcripts"
+      ],
+      "default": "auto"
+    },
+    "whisperModel": {
+      "title": "Whisper quality",
+      "type": "string",
+      "description": "base = fast and accurate for clear speech (default). small = higher accuracy, about 2.5x slower.",
+      "enum": [
+        "base",
+        "small"
+      ],
+      "enumTitles": [
+        "Standard (base)",
+        "High (small)"
+      ],
+      "default": "base"
+    },
+    "transcriptLanguage": {
+      "title": "Spoken language hint (optional)",
+      "type": "string",
+      "description": "ISO code such as en, de, es. Leave empty to auto-detect per reel.",
+      "editor": "textfield"
+    },
+    "maxWhisperTranscripts": {
+      "title": "Max Whisper transcripts per run",
+      "type": "integer",
+      "description": "Budget cap for Whisper transcriptions in this run ($0.004 each). Reels over the cap still return metadata (transcriptStatus = skipped_budget, not charged).",
+      "default": 200,
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "maxWhisperDurationSecs": {
+      "title": "Skip Whisper for reels longer than (seconds)",
+      "type": "integer",
+      "default": 180,
+      "minimum": 10,
+      "maximum": 1200,
+      "description": "Longer reels keep their metadata but skip Whisper (transcriptStatus = skipped_duration)."
+    },
+    "includeSegments": {
+      "title": "Include timed segments",
+      "type": "boolean",
+      "default": true,
+      "description": "segments: [{start, end, text}] in seconds."
+    },
+    "includeSrt": {
+      "title": "Include SRT subtitles",
+      "type": "boolean",
+      "default": false,
+      "description": "Adds an srt string per reel."
+    },
+    "includeVideoUrls": {
+      "title": "Include video download URLs",
+      "type": "boolean",
+      "default": true,
+      "description": "videoUrlSd / videoUrlHd (signed Facebook CDN links, expire after some hours)."
+    },
+    "proxyMode": {
+      "title": "Network mode",
+      "type": "string",
+      "description": "auto = direct connection first, Apify proxy as fallback (cheapest, recommended). proxy = always use the proxy below. none = never use a proxy.",
+      "enum": [
+        "auto",
+        "proxy",
+        "none"
+      ],
+      "default": "auto",
+      "sectionCaption": "Advanced"
+    },
+    "proxyConfiguration": {
+      "title": "Proxy (fallback)",
+      "type": "object",
+      "editor": "proxy",
+      "description": "Used only when a direct request fails (or always in proxy mode). Datacenter proxy is enough.",
+      "default": {
+        "useApifyProxy": true
+      },
+      "prefill": {
+        "useApifyProxy": true
+      }
+    },
+    "maxConcurrency": {
+      "title": "Max concurrency",
+      "type": "integer",
+      "default": 8,
+      "minimum": 1,
+      "maximum": 16,
+      "description": "Parallel reels processed. 8 is a safe default."
+    },
+    "maxPageConcurrency": {
+      "title": "Pages listed in parallel",
+      "type": "integer",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 4,
+      "description": "How many pages are listed at the same time."
+    },
+    "gqlDocId": {
+      "title": "Listing query id override (debug)",
+      "type": "string",
+      "editor": "textfield",
+      "description": "Leave empty. Only for maintenance if Facebook rotates its reels-tab query id."
+    }
+  },
+  "required": []
+}

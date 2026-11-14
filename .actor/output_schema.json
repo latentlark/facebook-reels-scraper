@@ -1,0 +1,22 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "Facebook Reels Scraper + Transcripts output",
+  "description": "Reel rows with metadata and transcripts, plus an OUTPUT run summary (per-page stats, transcript status counts, Whisper seconds).",
+  "properties": {
+    "overview": {
+      "type": "string",
+      "title": "Reels",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?view=overview"
+    },
+    "transcripts": {
+      "type": "string",
+      "title": "Transcripts only",
+      "template": "{{links.apiDefaultDatasetUrl}}/items?view=transcripts"
+    },
+    "summary": {
+      "type": "string",
+      "title": "Run summary",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/OUTPUT"
+    }
+  }
+}
