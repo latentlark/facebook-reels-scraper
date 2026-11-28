@@ -6,10 +6,12 @@
     "startUrls": {
       "title": "Reel URLs, page URLs or page handles",
       "type": "array",
-      "description": "Mix freely: reel links (facebook.com/reel/123\u2026, /watch?v=\u2026, /<page>/videos/\u2026, fb.watch and /share/r/ short links), page URLs (facebook.com/cnn or facebook.com/cnn/reels) or bare handles (cnn, @bbcnews). Pages are expanded into their latest public reels. Each reel row costs $0.0025.",
+      "description": "Mix freely: reel links (facebook.com/reel/123…, /watch?v=…, /<page>/videos/…, fb.watch and /share/r/ short links), page URLs (facebook.com/cnn or facebook.com/cnn/reels) or bare handles (cnn, @bbcnews). Pages are expanded into their latest public reels. Each reel row costs $0.0025.",
       "editor": "stringList",
       "prefill": [
-        "https://www.facebook.com/bbcnews/reels/"
+        "https://www.facebook.com/reel/4493602320898741",
+        "https://www.facebook.com/reel/1084219157777662",
+        "https://www.facebook.com/reel/1586712626092702"
       ]
     },
     "maxReelsPerPage": {

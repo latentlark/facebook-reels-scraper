@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio, os, time
 from apify import Actor
 from . import fbreels as fb
+from . import failsafe
 
 
 def _cpus():
@@ -257,7 +258,7 @@ async def resolve_share(ctx, u):
 
 
 async def main():
-    async with Actor:
+    async with Actor, failsafe.guard():
         inp = await Actor.get_input() or {}
         raw = list(inp.get("startUrls") or []) + list(inp.get("pages") or [])
         if not raw:

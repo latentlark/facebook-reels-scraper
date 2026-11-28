@@ -5,11 +5,13 @@ Get public **Facebook Reels** with full metadata **and what is said in them**. P
 No login, no cookies, no browser and no residential proxy needed.
 
 ## Quick start (first run in under a minute)
-1. Click **Start**. The form is prefilled with `https://www.facebook.com/bbcnews/reels/`, **3 reels per page** and transcripts on `native` (Facebook's own captions, no Whisper).
-2. Wait about 10-30 seconds.
-3. Open the **Reels** table: 3 rows with metadata, plus Facebook's caption transcript where the reel has one.
+1. Click **Start**. The form is prefilled with **3 public reels that have Facebook captions** (GaryVee, Jamie Oliver and Gordon Ramsay) and transcripts on `native` (Facebook's own captions, no Whisper).
+2. Wait about 5-20 seconds.
+3. Open the **Reels** table: 3 rows with plays, reactions, owner and video links, each with a **transcript** taken from Facebook's captions (`transcriptStatus: ok`, `transcriptSource: facebook_captions`).
 
-**Approximate cost of the prefilled run (Free plan): about $0.013** (start $0.005 at the default 1024 MB, 3 reels × $0.0025).
+**Approximate cost of the prefilled run (Free plan): about $0.013** (start $0.005 at the default 1024 MB, 3 reels × $0.0025). Facebook captions are included in the reel price.
+
+Then paste your own reel links, page URLs (`facebook.com/cnn/reels`) or handles (`@bbcnews`). Not every reel has Facebook captions: reels without them return `no_captions` in `native` mode.
 
 **Want Whisper transcripts for every reel with speech?** Set **Transcripts** to `auto` and **Memory** to **4096 MB** in the run options (see [Memory and speed](#memory-and-speed)).
 
