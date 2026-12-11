@@ -1,4 +1,4 @@
-"""Store example must stay fast and cheap: captions-only prefill, 1024 MB default, Whisper gated by memory."""
+"""Store example must stay fast and cheap: captioned demo reels prefill on auto, 1024 MB default, Whisper gated by memory."""
 import json
 from pathlib import Path
 
@@ -8,8 +8,9 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_prefill_is_captions_only_and_small():
     s = json.loads((ROOT / '.actor/input_schema.json').read_text())
     p = s['properties']
-    assert p['transcriptMode']['prefill'] == 'native'
-    assert p['maxReelsPerPage']['prefill'] <= 5
+    assert p['transcriptMode']['prefill'] in ('native', 'auto')
+    assert p['maxReelsPerPage']['prefill'] <= 20
+    assert p['maxWhisperTranscripts']['default'] <= 50
     assert p['startUrls']['prefill']
 
 

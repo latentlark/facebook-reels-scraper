@@ -6,7 +6,7 @@
     "startUrls": {
       "title": "Reel URLs, page URLs or page handles",
       "type": "array",
-      "description": "Mix freely: reel links (facebook.com/reel/123…, /watch?v=…, /<page>/videos/…, fb.watch and /share/r/ short links), page URLs (facebook.com/cnn or facebook.com/cnn/reels) or bare handles (cnn, @bbcnews). Pages are expanded into their latest public reels. Each reel row costs $0.0025.",
+      "description": "Mix freely: reel links (facebook.com/reel/123…, /watch?v=…, /<page>/videos/…, fb.watch and /share/r/ short links), page URLs (facebook.com/cnn or facebook.com/cnn/reels) or bare handles (cnn, @bbcnews). Pages are expanded into their latest public reels. The 3 prefilled demo reels have Facebook captions. For your own pages, most reels do not: set Transcripts to Auto and run with 4096 MB memory to get Whisper transcripts. Each reel row costs $0.0025.",
       "editor": "stringList",
       "prefill": [
         "https://www.facebook.com/reel/4493602320898741",
@@ -17,16 +17,16 @@
     "maxReelsPerPage": {
       "title": "Max reels per page",
       "type": "integer",
-      "description": "For page URLs/handles: how many of the newest reels to return per page.",
+      "description": "For page URLs/handles: how many of the newest reels to return per page. 20 per page is a good first real run (at most about $0.15 with transcripts).",
       "default": 20,
       "minimum": 1,
       "maximum": 2000,
-      "prefill": 3
+      "prefill": 20
     },
     "transcriptMode": {
       "title": "Transcripts",
       "type": "string",
-      "description": "auto = Facebook's own captions when the reel has them (included in the reel price), otherwise Whisper speech-to-text (+$0.004 per transcript with speech). native = Facebook captions only, no Whisper charge. whisper = always Whisper. none = metadata only. Whisper runs on the Actor's CPU: set run memory to 4096 MB in the run options (the default 1024 MB skips Whisper for free, transcriptStatus = skipped_memory).",
+      "description": "auto = Facebook's own captions when the reel has them (included in the reel price), otherwise Whisper speech-to-text (+$0.004 per transcript with speech). native = Facebook captions only, no Whisper charge; reels without captions return no_captions. whisper = always Whisper. none = metadata only. Whisper runs on the Actor's CPU: set run memory to 4096 MB in the run options (the default 1024 MB skips Whisper for free, transcriptStatus = skipped_memory).",
       "enum": [
         "auto",
         "native",
@@ -40,7 +40,7 @@
         "No transcripts"
       ],
       "default": "auto",
-      "prefill": "native"
+      "prefill": "auto"
     },
     "whisperModel": {
       "title": "Whisper quality",
@@ -65,8 +65,8 @@
     "maxWhisperTranscripts": {
       "title": "Max Whisper transcripts per run",
       "type": "integer",
-      "description": "Budget cap for Whisper transcriptions in this run ($0.004 each). Reels over the cap still return metadata (transcriptStatus = skipped_budget, not charged).",
-      "default": 200,
+      "description": "Budget cap for Whisper transcriptions in this run ($0.004 each, so 50 caps the Whisper add-on at $0.20). Reels over the cap still return metadata (transcriptStatus = skipped_budget, not charged). Raise it for large jobs.",
+      "default": 50,
       "minimum": 0,
       "maximum": 10000
     },

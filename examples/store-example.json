@@ -1,7 +1,9 @@
 {
   "startUrls": [
-    "https://www.facebook.com/bbcnews/reels/"
+    "https://www.facebook.com/reel/4493602320898741",
+    "https://www.facebook.com/reel/1084219157777662",
+    "https://www.facebook.com/reel/1586712626092702"
   ],
-  "maxReelsPerPage": 3,
+  "maxReelsPerPage": 20,
   "transcriptMode": "auto"
 }
