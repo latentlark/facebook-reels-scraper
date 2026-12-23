@@ -119,6 +119,8 @@ Pay per event, with volume discounts on higher Apify plans:
 | `reel` | One reel row with metadata; a Facebook-caption transcript is included | $0.0025 | $0.0022 | $0.002 | $0.0017 |
 | `whisper-transcript` | Add-on, only when Whisper returns a transcript with status `ok` | $0.006 | $0.0054 | $0.0048 | $0.0042 |
 
+The `whisper-transcript` prices in this table take effect on 7 January 2027. Until then the previous prices apply: $0.004 Free, $0.0036 Bronze, $0.0032 Silver, $0.0028 Gold+. The `reel` and start prices are unchanged.
+
 **Plain version (Free plan):** $0.0025 per reel (a quarter of a cent), plus $0.006 for each reel that Whisper transcribes, plus a start fee of $0.005 at the default memory or $0.02 at 4096 MB. You never pay for error rows, duplicates, music-only reels or skipped transcripts.
 
 **Per-run cost examples (Free plan):**
