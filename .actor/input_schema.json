@@ -17,7 +17,7 @@
     "maxReelsPerPage": {
       "title": "Max reels per page",
       "type": "integer",
-      "description": "For page URLs/handles: how many of the newest reels to return per page. 20 per page is a good first real run (at most about $0.15 with transcripts).",
+      "description": "For page URLs/handles: how many of the newest reels to return per page. 20 per page is a good first real run (at most about $0.19 with transcripts).",
       "default": 20,
       "minimum": 1,
       "maximum": 2000,
@@ -26,7 +26,7 @@
     "transcriptMode": {
       "title": "Transcripts",
       "type": "string",
-      "description": "auto = Facebook's own captions when the reel has them (included in the reel price), otherwise Whisper speech-to-text (+$0.004 per transcript with speech). native = Facebook captions only, no Whisper charge; reels without captions return no_captions. whisper = always Whisper. none = metadata only. Whisper runs on the Actor's CPU: set run memory to 4096 MB in the run options (the default 1024 MB skips Whisper for free, transcriptStatus = skipped_memory).",
+      "description": "auto = Facebook's own captions when the reel has them (included in the reel price), otherwise Whisper speech-to-text (+$0.006 per transcript with speech). native = Facebook captions only, no Whisper charge; reels without captions return no_captions. whisper = always Whisper. none = metadata only. Whisper runs on the Actor's CPU: set run memory to 4096 MB in the run options (the default 1024 MB skips Whisper for free, transcriptStatus = skipped_memory).",
       "enum": [
         "auto",
         "native",
@@ -45,14 +45,14 @@
     "whisperModel": {
       "title": "Whisper quality",
       "type": "string",
-      "description": "base = fast and accurate for clear speech (default). small = higher accuracy, about 2.5x slower.",
+      "description": "base = fast and accurate for clear speech (default). small is deprecated: if a saved input or API call still sends small, the run uses base and says so in the status message.",
       "enum": [
         "base",
         "small"
       ],
       "enumTitles": [
         "Standard (base)",
-        "High (small)"
+        "Deprecated: small (runs as base)"
       ],
       "default": "base"
     },
@@ -65,7 +65,7 @@
     "maxWhisperTranscripts": {
       "title": "Max Whisper transcripts per run",
       "type": "integer",
-      "description": "Budget cap for Whisper transcriptions in this run ($0.004 each, so 50 caps the Whisper add-on at $0.20). Reels over the cap still return metadata (transcriptStatus = skipped_budget, not charged). Raise it for large jobs.",
+      "description": "Budget cap for Whisper transcriptions in this run ($0.006 each, so 50 caps the Whisper add-on at $0.30). Reels over the cap still return metadata (transcriptStatus = skipped_budget, not charged). Raise it for large jobs.",
       "default": 50,
       "minimum": 0,
       "maximum": 10000

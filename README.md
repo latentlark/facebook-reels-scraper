@@ -29,7 +29,7 @@ The demo reels were picked because they have Facebook captions. Most reels do no
 ```json
 {"startUrls": ["cnn"], "maxReelsPerPage": 20, "transcriptMode": "auto"}
 ```
-Run with 4096 MB. Cost on the Free plan: $0.02 start + 20 x $0.0025 reels + up to 20 x $0.004 Whisper = **at most about $0.15**. Reels with Facebook captions, music-only reels and unclear audio are not charged for Whisper.
+Run with 4096 MB. Cost on the Free plan: $0.02 start + 20 x $0.0025 reels + up to 20 x $0.006 Whisper = **at most about $0.19**. Reels with Facebook captions, music-only reels and unclear audio are not charged for Whisper.
 
 ## Input
 | Field | What it does | Default |
@@ -37,7 +37,7 @@ Run with 4096 MB. Cost on the Free plan: $0.02 start + 20 x $0.0025 reels + up t
 | `startUrls` | Reel links (`/reel/123…`, `/watch?v=…`, `/<page>/videos/…`, `fb.watch/…`, `/share/r/…`), page URLs (`facebook.com/cnn`, `facebook.com/cnn/reels`) or bare handles (`cnn`, `@bbcnews`). Mix freely. | 3 demo reels (prefilled) |
 | `maxReelsPerPage` | Newest reels per page (page URLs/handles only), up to 2000 | 20 |
 | `transcriptMode` | `auto` (Facebook captions, then Whisper), `native` (captions only), `whisper` (always Whisper), `none` (metadata only) | `auto`; the prefilled demo uses `native` |
-| `whisperModel` | `base` (fast) or `small` (more accurate, about 2.5x slower) | `base` |
+| `whisperModel` | `base`. The former `small` option is deprecated: a request for `small` still works but runs as `base`, and the run status says so | `base` |
 | `transcriptLanguage` | Optional spoken-language hint (`en`, `de`, `es` …); empty = auto-detect per reel | - |
 | `maxWhisperTranscripts` | Hard cap on Whisper transcripts per run | 200 |
 | `maxWhisperDurationSecs` | Skip Whisper for longer reels (metadata is still returned) | 180 |
@@ -46,7 +46,7 @@ Run with 4096 MB. Cost on the Free plan: $0.02 start + 20 x $0.0025 reels + up t
 
 ### Ready-to-paste examples
 
-**1. A competitor page: latest 20 reels with transcripts** (run with 4096 MB, at most about $0.15)
+**1. A competitor page: latest 20 reels with transcripts** (run with 4096 MB, at most about $0.19)
 ```json
 {"startUrls": ["garyvee"], "maxReelsPerPage": 20, "transcriptMode": "auto"}
 ```
@@ -117,15 +117,15 @@ Pay per event, with volume discounts on higher Apify plans:
 |---|---|---|---|---|---|
 | `apify-actor-start` | Once per run, per GB of memory (default 1024 MB = 1 event; 4096 MB for Whisper = 4 events) | $0.005 | $0.005 | $0.005 | $0.005 |
 | `reel` | One reel row with metadata; a Facebook-caption transcript is included | $0.0025 | $0.0022 | $0.002 | $0.0017 |
-| `whisper-transcript` | Add-on, only when Whisper returns a transcript with status `ok` | $0.004 | $0.0036 | $0.0032 | $0.0028 |
+| `whisper-transcript` | Add-on, only when Whisper returns a transcript with status `ok` | $0.006 | $0.0054 | $0.0048 | $0.0042 |
 
-**Plain version (Free plan):** $0.0025 per reel (a quarter of a cent), plus $0.004 for each reel that Whisper transcribes, plus a start fee of $0.005 at the default memory or $0.02 at 4096 MB. You never pay for error rows, duplicates, music-only reels or skipped transcripts.
+**Plain version (Free plan):** $0.0025 per reel (a quarter of a cent), plus $0.006 for each reel that Whisper transcribes, plus a start fee of $0.005 at the default memory or $0.02 at 4096 MB. You never pay for error rows, duplicates, music-only reels or skipped transcripts.
 
 **Per-run cost examples (Free plan):**
 | Run | Memory | Start | Reels | Whisper (max) | Total |
 |---|---|---|---|---|---|
 | Prefilled demo: 3 reels with Facebook captions | 1024 MB | $0.005 | 3 x $0.0025 = $0.0075 | 0 | **about $0.013** |
-| 1 page, 20 reels, `auto` transcripts | 4096 MB | $0.02 | 20 x $0.0025 = $0.05 | up to 20 x $0.004 = $0.08 | **at most about $0.15** |
+| 1 page, 20 reels, `auto` transcripts | 4096 MB | $0.02 | 20 x $0.0025 = $0.05 | up to 20 x $0.006 = $0.12 | **at most about $0.19** |
 | 3 pages x 10 reels, `native` | 1024 MB | $0.005 | 30 x $0.0025 = $0.075 | 0 | **about $0.08** |
 | 100 reels, `native` | 1024 MB | $0.005 | $0.25 | 0 | **about $0.26** |
 | 100 reels, `auto` (about 60 need Whisper and have speech) | 4096 MB | $0.02 | $0.25 | about $0.24 | **about $0.51** |
@@ -162,7 +162,7 @@ Measured on the Apify platform (Nov 2026):
 
 **Why do my reels say `skipped_memory`?** Transcripts were set to `auto` or `whisper`, but the run had less than 2048 MB memory (the default is 1024 MB). Set **Memory: 4096 MB** in the run options and run again. Skipped reels were not charged for Whisper.
 
-**How much will my run cost?** About $0.0025 per reel, plus $0.004 per Whisper transcript, plus $0.005 or $0.02 start fee. See the table under Pricing, and use **Max total charge per run** if you want a hard cap.
+**How much will my run cost?** About $0.0025 per reel, plus $0.006 per Whisper transcript, plus $0.005 or $0.02 start fee. See the table under Pricing, and use **Max total charge per run** if you want a hard cap.
 
 **Which languages work?** Whisper auto-detects about 100 languages. Set `transcriptLanguage` if you know the language, for better accuracy on short reels.
 

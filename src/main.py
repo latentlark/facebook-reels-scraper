@@ -45,7 +45,11 @@ class Ctx:
         self.inp = inp; self.proxy_cfg = proxy_cfg
         self.mode = inp.get("proxyMode", "auto")
         self.tmode = inp.get("transcriptMode", "auto")
-        self.wmodel = inp.get("whisperModel", "base")
+        self.wmodel_requested = str(inp.get("whisperModel") or "base").strip().lower()
+        # "small" is deprecated: it is not baked into the image (484 MB cold download) and costs more than it earns.
+        # Any request other than "base" runs as "base" and is reported in the log, status message and OUTPUT.
+        self.wmodel = "base"
+        self.wmodel_mapped = self.wmodel_requested != "base"
         self.wleft = int(inp.get("maxWhisperTranscripts", 50))
         self.wmaxdur = float(inp.get("maxWhisperDurationSecs", 180))
         self.ttimeout = 900  # safety net only (includes waiting for the Whisper lock)
@@ -326,6 +330,8 @@ async def main():
             await status_row(ctx, {"inputUrl": b, "status": "invalid_input", "error": "Not a recognised Facebook reel/page URL or handle"})
         Actor.log.info(f"{len(reels)} reel URLs, {len(pages)} pages (max {ctx.maxpp}/page), transcriptMode {ctx.tmode}, "
                        f"proxyMode {ctx.mode}, proxy {'on' if proxy_cfg else 'off'}, concurrency {ctx.conc}, cpus {_cpus()}")
+        if ctx.wmodel_mapped:
+            Actor.log.warning(f"whisperModel '{ctx.wmodel_requested}' requested: 'small' is deprecated; using the 'base' Whisper model instead.")
         if ctx.lowmem:
             Actor.log.warning(f"Run memory {mem_mb()} MB is below {MIN_WHISPER_MB} MB: Whisper transcripts are skipped "
                               "(transcriptStatus = skipped_memory, not charged). Facebook captions still work. Set run memory to 4096 MB for Whisper.")
@@ -350,6 +356,7 @@ async def main():
         for k in ("audioSecs", "speechSecs", "wallSecs", "downloadMB"): W[k] = round(W[k], 1)
         st["wireMB"] = round(st["wireMB"], 1); st["runSecs"] = round(time.time() - ctx.t0, 1)
         st["stoppedAtMaxCharge"] = ctx.stopped; st["invalidInputs"] = len(bad); st["cpus"] = _cpus()
+        st["whisperModel"] = {"requested": ctx.wmodel_requested, "used": ctx.wmodel, "mappedToBase": ctx.wmodel_mapped}
         await Actor.set_value("OUTPUT", st)
         msg = f"Done: {st['reels']} reels"
         if st["transcriptStatus"]:
@@ -360,6 +367,10 @@ async def main():
         if st["transcriptStatus"].get("skipped_memory"):
             msg += (f" · {st['transcriptStatus']['skipped_memory']} reels had no Facebook captions: Whisper needs 4096 MB run memory "
                     f"(this run: {mem_mb()} MB), so it was skipped and not charged")
+        if ctx.wmodel_mapped:
+            msg += (f" · whisperModel '{ctx.wmodel_requested}' was requested; 'small' is deprecated, so Whisper ran with the 'base' model"
+                    if ctx.wmodel_requested == "small" else
+                    f" · whisperModel '{ctx.wmodel_requested}' is not supported, so Whisper ran with the 'base' model")
         if ctx.budget_hit: msg += " · Run time budget reached: listing/Whisper stopped early (skipped_time_limit rows are not charged for Whisper)."
         st["timeBudgetReached"] = ctx.budget_hit
         if st["reels"]: msg += " · Did this help? A rating helps others find it."
