@@ -46,18 +46,20 @@ class Ctx:
         self.mode = inp.get("proxyMode", "auto")
         self.tmode = inp.get("transcriptMode", "auto")
         self.wmodel = inp.get("whisperModel", "base")
-        self.wleft = int(inp.get("maxWhisperTranscripts", 200))
+        self.wleft = int(inp.get("maxWhisperTranscripts", 50))
         self.wmaxdur = float(inp.get("maxWhisperDurationSecs", 180))
         self.ttimeout = 900  # safety net only (includes waiting for the Whisper lock)
         self.maxpp = max(1, min(int(inp.get("maxReelsPerPage", 20)), 2000))
         self.doc = (inp.get("gqlDocId") or fb.DOC_TAB).strip()
         self.conc = max(1, min(int(inp.get("maxConcurrency", 8)), 16))
         self.sem = asyncio.Semaphore(self.conc)
+        self.wsem = asyncio.Semaphore(2)  # bound concurrent audio downloads waiting on Whisper (keeps peak RAM low)
+        self.direct_session = fb.new_session(None)
         self.seen = set(); self.stopped = False; self.sess = 0
         self.st = {"reels": 0, "statuses": {}, "transcriptStatus": {}, "transcriptSource": {}, "fetchedVia": {},
                    "pages": {}, "whisper": {"n": 0, "audioSecs": 0.0, "speechSecs": 0.0, "wallSecs": 0.0, "downloadMB": 0.0},
                    "wireMB": 0.0}
-        self.tasks = []; self.t0 = time.time()
+        self.tasks = []; self.t0 = time.time(); self.last_status_ts = 0.0
         t_at = Actor.configuration.timeout_at
         # Graceful time budget: past this point no new Whisper jobs or listing pages start; rows still get saved.
         self.deadline = (t_at.timestamp() - max(60.0, min(300.0, (t_at.timestamp() - time.time()) * 0.1))) if t_at else None
@@ -89,50 +91,57 @@ def clean(rec, inp):
     return rec
 
 
-def _transcript_sync(ctx: Ctx, rec, S):
-    """Native captions first, then Whisper. Returns dict of transcript fields."""
-    inp = ctx.inp; out = {"transcript": None, "transcriptSource": None, "transcriptLanguage": None}
+def _get_media_bytes(ctx: Ctx, S, url, max_secs=60, max_bytes=60_000_000):
+    """Fetch signed CDN media (captions/audio) direct first when S uses a proxy in auto mode, falling back to S."""
+    if ctx.mode != "proxy" and getattr(S, "proxies", None):
+        try:
+            return fb.get_bytes(ctx.direct_session, url, max_secs=max_secs, max_bytes=max_bytes)
+        except Exception:
+            pass
+    return fb.get_bytes(S, url, max_secs=max_secs, max_bytes=max_bytes)
+
+
+def _native_or_preflight(ctx: Ctx, rec, S):
+    """Try native FB captions and check Whisper gates. Returns (tf_dict, audio_url_or_None)."""
+    out = {"transcript": None, "transcriptSource": None, "transcriptLanguage": None}
     if ctx.tmode == "none":
-        out["transcriptStatus"] = "not_requested"; return out
+        out["transcriptStatus"] = "not_requested"; return out, None
     tracks = rec.get("captionTracks") or []
     orig = [t for t in tracks if t["type"] == "original" and t.get("_url")]
     if ctx.tmode in ("auto", "native") and orig:
         try:
-            raw = fb.get_bytes(S, orig[0]["_url"], max_secs=30, max_bytes=3_000_000).decode("utf-8", "replace")
+            raw = _get_media_bytes(ctx, S, orig[0]["_url"], max_secs=30, max_bytes=3_000_000).decode("utf-8", "replace")
             segs = fb.parse_srt(raw)
             if segs:
                 out.update(transcript=" ".join(s["text"] for s in segs), transcriptSource="facebook_captions",
                            transcriptLanguage=orig[0]["locale"], transcriptStatus="ok", _segs=segs)
-                return out
+                return out, None
         except Exception as e:
             out["captionError"] = f"{type(e).__name__}: {str(e)[:80]}"
     if ctx.tmode == "native":
-        out["transcriptStatus"] = "no_captions"; return out
+        out["transcriptStatus"] = "no_captions"; return out, None
     dur = rec.get("durationSecs") or 0
     if dur and dur > ctx.wmaxdur:
-        out["transcriptStatus"] = "skipped_duration"; return out
+        out["transcriptStatus"] = "skipped_duration"; return out, None
     if ctx.lowmem:
-        out["transcriptStatus"] = "skipped_memory"; return out
-    if ctx.wleft <= 0 or not can_charge(EV_WHISPER):
-        out["transcriptStatus"] = "skipped_budget"; return out
-    if ctx.deadline:
-        W0 = ctx.st["whisper"]; ratio = (W0["wallSecs"] / W0["audioSecs"]) if W0["audioSecs"] > 30 else 0.25
-        if time.time() + (dur or 60) * ratio + 5 > ctx.deadline:
-            ctx.budget_hit = True
-            out["transcriptStatus"] = "skipped_time_limit"; return out
+        out["transcriptStatus"] = "skipped_memory"; return out, None
     au = fb.audio_url(rec.get("_dash"))
     if not au:
-        out["transcriptStatus"] = "no_audio"; return out
-    ctx.wleft -= 1
+        out["transcriptStatus"] = "no_audio"; return out, None
+    return out, au
+
+
+def _whisper_sync(ctx: Ctx, out, S, au):
+    """Download audio and run local Whisper. Returns completed transcript dict."""
     try:
-        data = fb.get_bytes(S, au, max_secs=60)
+        data = _get_media_bytes(ctx, S, au, max_secs=60)
         ctx.st["whisper"]["downloadMB"] += len(data) / 1e6
         from . import transcribe as tr
-        w = tr.transcribe(data, ctx.wmodel, inp.get("transcriptLanguage") or None, deadline=ctx.deadline)
+        w = tr.transcribe(data, ctx.wmodel, ctx.inp.get("transcriptLanguage") or None, deadline=ctx.deadline)
     except Exception as e:
         out.update(transcriptStatus="error", transcriptError=f"{type(e).__name__}: {str(e)[:100]}"); return out
     if w.get("status") == "skipped_time_limit":
-        ctx.wleft += 1; ctx.budget_hit = True
+        ctx.budget_hit = True
         out["transcriptStatus"] = "skipped_time_limit"; return out
     W = ctx.st["whisper"]; W["n"] += 1
     for k in ("audioSecs", "speechSecs", "wallSecs"):
@@ -149,35 +158,64 @@ def _transcript_sync(ctx: Ctx, rec, S):
 
 async def finish(ctx: Ctx, rec, S, via, extra):
     """Add transcript fields, push and charge one reel."""
+    if ctx.stopped:
+        return
+    if not can_charge(EV_REEL):
+        ctx.stopped = True; return
     async with ctx.sem:
         if ctx.stopped:
             return
-        if not can_charge(EV_REEL):
-            ctx.stopped = True; return
         try:
-            tf = await asyncio.wait_for(asyncio.to_thread(_transcript_sync, ctx, rec, S), timeout=ctx.ttimeout)
+            tf, au = await asyncio.wait_for(asyncio.to_thread(_native_or_preflight, ctx, rec, S), timeout=60)
         except asyncio.TimeoutError:
-            Actor.log.warning(f"transcript timeout for {rec['reelId']}")
-            tf = {"transcript": None, "transcriptSource": None, "transcriptLanguage": None, "transcriptStatus": "error",
-                  "transcriptError": "timeout"}
-        segs = tf.pop("_segs", None)
-        row = {**extra, **clean(rec, ctx.inp), "status": "ok", "fetchedVia": via, **tf}
-        if segs and ctx.inp.get("includeSegments", True): row["segments"] = segs
-        if segs and ctx.inp.get("includeSrt", False): row["srt"] = to_srt(segs)
-        cr = await Actor.push_data(row, charged_event_name=EV_REEL)
-        if getattr(cr, "event_charge_limit_reached", False):
-            ctx.stopped = True
-        if row.get("transcriptSource") == "whisper" and row["transcriptStatus"] == "ok":
-            try:
-                await Actor.charge(EV_WHISPER)
-            except Exception:
-                pass
-        ctx.st["reels"] += 1; ctx.bump("statuses", "ok"); ctx.bump("transcriptStatus", row["transcriptStatus"])
-        ctx.bump("transcriptSource", row.get("transcriptSource") or "none"); ctx.bump("fetchedVia", via)
-        if ctx.st["reels"] % 10 == 0:
-            Actor.log.info(f"{ctx.st['reels']} reels done · whisper {ctx.st['whisper']}")
-        if ctx.st["reels"] % 25 == 0:
-            await Actor.set_status_message(f"{ctx.st['reels']} reels · transcripts {ctx.st['transcriptStatus']}")
+            tf, au = {"transcript": None, "transcriptSource": None, "transcriptLanguage": None,
+                      "transcriptStatus": "error", "transcriptError": "caption_timeout"}, None
+    if au:
+        # Reserve Whisper budget in the event loop (race-free) and run outside ctx.sem so fast reels never stall.
+        dur = rec.get("durationSecs") or 0
+        if ctx.wleft <= 0 or not can_charge(EV_WHISPER):
+            tf["transcriptStatus"] = "skipped_budget"
+        elif ctx.deadline:
+            W0 = ctx.st["whisper"]; ratio = (W0["wallSecs"] / W0["audioSecs"]) if W0["audioSecs"] > 30 else 0.25
+            if time.time() + (dur or 60) * ratio + 5 > ctx.deadline:
+                ctx.budget_hit = True
+                tf["transcriptStatus"] = "skipped_time_limit"
+        if "transcriptStatus" not in tf:
+            ctx.wleft -= 1
+            async with ctx.wsem:
+                try:
+                    tf = await asyncio.wait_for(asyncio.to_thread(_whisper_sync, ctx, tf, S, au), timeout=ctx.ttimeout)
+                except asyncio.TimeoutError:
+                    Actor.log.warning(f"transcript timeout for {rec['reelId']}")
+                    tf = {"transcript": None, "transcriptSource": None, "transcriptLanguage": None,
+                          "transcriptStatus": "error", "transcriptError": "timeout"}
+            if tf.get("transcriptStatus") == "skipped_time_limit":
+                ctx.wleft += 1
+    if ctx.stopped:
+        return
+    if not can_charge(EV_REEL):
+        ctx.stopped = True; return
+    segs = tf.pop("_segs", None)
+    row = {**extra, **clean(rec, ctx.inp), "status": "ok", "fetchedVia": via, **tf}
+    if segs and ctx.inp.get("includeSegments", True): row["segments"] = segs
+    if segs and ctx.inp.get("includeSrt", False): row["srt"] = to_srt(segs)
+    cr = await Actor.push_data(row, charged_event_name=EV_REEL)
+    if getattr(cr, "event_charge_limit_reached", False):
+        ctx.stopped = True
+    if row.get("transcriptSource") == "whisper" and row["transcriptStatus"] == "ok":
+        try:
+            await Actor.charge(EV_WHISPER)
+        except Exception:
+            pass
+    ctx.st["reels"] += 1; ctx.bump("statuses", "ok"); ctx.bump("transcriptStatus", row["transcriptStatus"])
+    ctx.bump("transcriptSource", row.get("transcriptSource") or "none"); ctx.bump("fetchedVia", via)
+    if ctx.st["reels"] % 10 == 0:
+        Actor.log.info(f"{ctx.st['reels']} reels done · whisper {ctx.st['whisper']}")
+    now = time.time()
+    if ctx.st["reels"] == 1 or ctx.st["reels"] % 5 == 0 or (now - ctx.last_status_ts) >= 15.0:
+        ctx.last_status_ts = now
+        ts_str = ", ".join(f"{k} {v}" for k, v in ctx.st["transcriptStatus"].items())
+        await Actor.set_status_message(f"{ctx.st['reels']} reels · transcripts {ts_str}")
 
 
 async def status_row(ctx, row):
